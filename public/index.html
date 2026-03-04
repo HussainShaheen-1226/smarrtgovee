@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>smarrtgovee – Govee LAN Controller</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── Top bar ─────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-dot"></span>
+    <span class="logo-text">smarrtgovee</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-power-all" class="btn btn-icon" title="Toggle all lights">⏻</button>
+    <div class="brightness-wrap">
+      <span>☀</span>
+      <input type="range" id="global-brightness" min="1" max="100" value="80" title="Global brightness" />
+    </div>
+    <div id="ws-status" class="ws-badge disconnected" title="WebSocket status">●</div>
+  </div>
+</header>
+
+<!-- ── Main layout ─────────────────────────────────────────────── -->
+<main class="layout">
+
+  <!-- ── Sidebar ───────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <section class="panel">
+      <h2 class="panel-title">Devices</h2>
+
+      <div class="device-add">
+        <input id="inp-ip" type="text" placeholder="192.168.x.x" />
+        <button id="btn-add" class="btn btn-primary">Add</button>
+        <button id="btn-scan" class="btn">Scan</button>
+      </div>
+
+      <ul id="device-list" class="device-list">
+        <li class="empty-hint">No devices yet. Add an IP or Scan.</li>
+      </ul>
+    </section>
+
+    <!-- Segment mapper -->
+    <section class="panel" id="seg-panel" style="display:none">
+      <h2 class="panel-title">Segment Map</h2>
+      <p class="hint">Click a segment to paint it with the active color.</p>
+      <div id="seg-map" class="seg-map"></div>
+      <div class="seg-controls">
+        <label>Segments: <input id="inp-seg-count" type="number" min="1" max="50" value="15" /></label>
+        <button id="btn-seg-apply" class="btn btn-primary btn-sm">Apply to Light</button>
+        <button id="btn-seg-fill" class="btn btn-sm">Fill All</button>
+        <button id="btn-seg-clear" class="btn btn-sm">Clear</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ── Content area ──────────────────────────────────────────── -->
+  <section class="content">
+
+    <!-- Tab bar -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="color">🎨 Color</button>
+      <button class="tab" data-tab="vibe">✨ Vibes</button>
+      <button class="tab" data-tab="music">🎵 Music</button>
+      <button class="tab" data-tab="dream">🖥 DreamView</button>
+    </nav>
+
+    <!-- ── Color tab ─────────────────────────────────────────── -->
+    <div class="tab-content active" id="tab-color">
+      <div class="color-section">
+        <div class="color-picker-wrap">
+          <canvas id="color-wheel" width="260" height="260"></canvas>
+          <div class="brightness-bar-wrap">
+            <canvas id="brightness-bar" width="260" height="24"></canvas>
+          </div>
+        </div>
+
+        <div class="color-sliders">
+          <label>R <input type="range" id="sl-r" min="0" max="255" value="255" class="slider-r" /></label>
+          <label>G <input type="range" id="sl-g" min="0" max="255" value="0" class="slider-g" /></label>
+          <label>B <input type="range" id="sl-b" min="0" max="255" value="128" class="slider-b" /></label>
+          <div class="hex-row">
+            <div id="color-preview" class="color-preview"></div>
+            <input id="inp-hex" type="text" class="inp-hex" placeholder="#FF0080" maxlength="7" />
+          </div>
+          <button id="btn-send-color" class="btn btn-primary btn-wide">Send Color</button>
+        </div>
+      </div>
+
+      <div class="preset-row" id="presets"></div>
+    </div>
+
+    <!-- ── Vibe tab ──────────────────────────────────────────── -->
+    <div class="tab-content" id="tab-vibe">
+      <div class="vibe-grid" id="vibe-grid"></div>
+      <div class="vibe-controls panel-inset">
+        <label>Speed <input type="range" id="vibe-speed" min="10" max="200" value="60" /></label>
+        <label>Saturation <input type="range" id="vibe-sat" min="0" max="100" value="100" /></label>
+        <label>Palette
+          <select id="vibe-palette">
+            <option value="rainbow">Rainbow</option>
+            <option value="ocean">Ocean</option>
+            <option value="fire">Fire</option>
+            <option value="forest">Forest</option>
+            <option value="cotton">Cotton Candy</option>
+            <option value="void">Void</option>
+          </select>
+        </label>
+        <button id="btn-vibe-stop" class="btn">Stop Vibe</button>
+      </div>
+    </div>
+
+    <!-- ── Music tab ─────────────────────────────────────────── -->
+    <div class="tab-content" id="tab-music">
+      <div class="music-top">
+        <button id="btn-mic" class="btn btn-primary btn-wide">🎙 Start Microphone</button>
+        <span id="music-status" class="hint">Stopped</span>
+      </div>
+      <canvas id="music-viz" width="700" height="160"></canvas>
+      <div class="music-controls panel-inset">
+        <label>Sensitivity <input type="range" id="music-sens" min="1" max="20" value="8" /></label>
+        <label>Mode
+          <select id="music-mode">
+            <option value="pulse">Pulse (solid color)</option>
+            <option value="spectrum">Spectrum (segments)</option>
+            <option value="bass">Bass Flash</option>
+            <option value="wave">Wave</option>
+          </select>
+        </label>
+        <label>Color
+          <select id="music-color-mode">
+            <option value="reactive">Reactive hue</option>
+            <option value="fixed">Fixed color</option>
+            <option value="rainbow">Rainbow</option>
+          </select>
+        </label>
+        <button id="btn-music-stop" class="btn">Stop</button>
+      </div>
+    </div>
+
+    <!-- ── DreamView tab ─────────────────────────────────────── -->
+    <div class="tab-content" id="tab-dream">
+      <div class="dream-top">
+        <button id="btn-screen" class="btn btn-primary btn-wide">🖥 Capture Screen</button>
+        <span id="dream-status" class="hint">Stopped</span>
+      </div>
+
+      <div class="dream-layout">
+        <div class="dream-preview-wrap">
+          <video id="screen-video" autoplay muted playsinline style="display:none"></video>
+          <canvas id="screen-canvas" width="320" height="180"></canvas>
+          <canvas id="dream-sample" width="320" height="180" class="dream-overlay"></canvas>
+        </div>
+
+        <div class="dream-controls panel-inset">
+          <label>FPS <input type="range" id="dream-fps" min="1" max="30" value="15" /></label>
+          <label>Zones <input type="range" id="dream-zones" min="1" max="50" value="15" /></label>
+          <label>Smoothing <input type="range" id="dream-smooth" min="0" max="100" value="40" /></label>
+          <label>Layout
+            <select id="dream-layout">
+              <option value="edge">Edge (perimeter)</option>
+              <option value="grid">Grid</option>
+              <option value="center">Center strip</option>
+            </select>
+          </label>
+          <button id="btn-dream-stop" class="btn">Stop</button>
+        </div>
+      </div>
+    </div>
+
+  </section><!-- /content -->
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
